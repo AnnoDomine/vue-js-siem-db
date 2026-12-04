@@ -1,0 +1,8 @@
+{
+	"biome.configurationPath": "./siem-dashboard/biome.json",
+	"editor.defaultFormatter": "biomejs.biome",
+	"editor.formatOnSave": true,
+	"[vue]": {
+		"editor.defaultFormatter": "Vue.volar"
+	}
+}
