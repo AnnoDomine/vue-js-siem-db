@@ -1,0 +1,124 @@
+name: CI Quality Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Security-by-Design: Least privilege for GITHUB_TOKEN
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: siem-dashboard
+
+jobs:
+  lint:
+    name: Biome Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddd
+        with:
+          version: 10
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+          cache: "pnpm"
+          cache-dependency-path: siem-dashboard/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint:check
+
+  typecheck:
+    name: TypeScript Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddd
+        with:
+          version: 10
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+          cache: "pnpm"
+          cache-dependency-path: siem-dashboard/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm type-check
+
+  unit-tests:
+    name: Vitest Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddd
+        with:
+          version: 10
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+          cache: "pnpm"
+          cache-dependency-path: siem-dashboard/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Run unit tests with JUnit report
+        run: pnpm test:unit --run --reporter=default --reporter=github-actions --reporter=junit --outputFile=test-results/vitest-junit.xml
+      - name: Upload Unit Test Report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: vitest-junit-report
+          path: siem-dashboard/test-results/vitest-junit.xml
+
+  e2e-tests:
+    name: Playwright E2E Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddd
+        with:
+          version: 10
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+          cache: "pnpm"
+          cache-dependency-path: siem-dashboard/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Install Playwright Browsers
+        run: pnpm exec playwright install --with-deps
+      - name: Build production bundle for preview server
+        run: pnpm build-only
+      - name: Run Playwright E2E suite
+        run: pnpm test:e2e
+      - name: Upload Playwright HTML Report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: playwright-html-report
+          path: siem-dashboard/playwright-report/
+
+  ci-report:
+    name: Pipeline Summary Report
+    needs: [lint, typecheck, unit-tests, e2e-tests]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate GitHub Step Summary
+        run: |
+          {
+            echo "## 🛡️ SIEM Dashboard — CI Quality Report"
+            echo ""
+            echo "| Check | Result |"
+            echo "| :--- | :--- |"
+            echo "| **Biome Lint** | \`${{ needs.lint.result }}\` |"
+            echo "| **TypeScript (`vue-tsc`)** | \`${{ needs.typecheck.result }}\` |"
+            echo "| **Unit Tests (Vitest)** | \`${{ needs.unit-tests.result }}\` |"
+            echo "| **E2E Tests (Playwright)** | \`${{ needs.e2e-tests.result }}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "${{ needs.lint.result }}" != "success" || \
+                "${{ needs.typecheck.result }}" != "success" || \
+                "${{ needs.unit-tests.result }}" != "success" || \
+                "${{ needs.e2e-tests.result }}" != "success" ]]; then
+            exit 1
+          fi
