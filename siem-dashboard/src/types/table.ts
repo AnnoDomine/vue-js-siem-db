@@ -1,11 +1,22 @@
 import type { SecurityAlert } from "./alert";
 
+export type Order = "asc" | "desc";
+
 export type SortBy = {
-  order: "asc" | "desc";
-  field: keyof SecurityAlert;
+	order: Order;
+	field: keyof SecurityAlert;
 };
 
+/**
+ * Fields visible inside the table
+ */
 export type TableHeaderFields = Extract<
-  keyof SecurityAlert,
-  "id" | "title" | "sourceIp" | "targetHost" | "severity" | "status" | "timestamp"
+	keyof SecurityAlert,
+	| "id"
+	| "title"
+	| "sourceIp"
+	| "targetHost"
+	| "severity"
+	| "status"
+	| "timestamp"
 >;
