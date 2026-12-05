@@ -1,37 +1,26 @@
 <script setup lang="ts">
-import type { TableHeaderFields } from '@/types/table';
-import BaseTableHeaderCell from '@/components/molecules/BaseTableHeaderCell.vue';
-import BaseTableCell from '@/components/atoms/BaseTableCell.vue';
-import { useAlertStore } from '@/stores/alerts';
-import { storeToRefs } from 'pinia';
+import type { SecurityAlert } from "@/types/alert";
+import type { TableHeaderFields } from "@/types/table";
+import { generateKey } from "@/utils/generateKey";
+import BaseTableBody from "../molecules/BaseTableBody.vue";
+import BaseTableHeaderRow from "../molecules/BaseTableHeaderRow.vue";
 
-
-const tableFields: TableHeaderFields[] = ["id", "title", "status", "severity", "sourceIp", "targetHost", "timestamp"];
-
-const valueAlignments: Record<TableHeaderFields, "left" | "center" | "right"> = {
-    id: "center",
-    title: "left",
-    status: "center",
-    severity: "center",
-    sourceIp: "left",
-    targetHost: "left",
-    timestamp: "right",
+type Props = {
+	tableType: "overview" | "history";
+	visibleFields: TableHeaderFields[];
+	list: SecurityAlert[];
+	statusChangeable?: boolean;
+	disableSort?: boolean;
 };
 
-const store = useAlertStore();
-const { alertList } = storeToRefs(store);
-
+defineProps<Props>();
 </script>
 
 <template>
-    <table>
-        <thead>
-            <BaseTableHeaderCell v-for="header in tableFields" :key="header" :field="header"
-                :content-alignment="valueAlignments[header]" />
-        </thead>
-        <tbody v-for="alert in alertList">
-            <BaseTableCell v-for="field in tableFields" :slot-alignment="valueAlignments[field]">{{ alert[field] }}
-            </BaseTableCell>
-        </tbody>
+    <table class="rounded-md border border-indigo-100">
+        <BaseTableHeaderRow :table-fields='visibleFields' :key="generateKey(tableType, 'table_header_row')"
+            :disable-sort="disableSort" />
+        <BaseTableBody :list="list" :table-fields='visibleFields' :key="generateKey(tableType, 'table_body')"
+            :status-changeable="statusChangeable" />
     </table>
 </template>

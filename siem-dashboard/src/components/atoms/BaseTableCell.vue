@@ -1,20 +1,20 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed } from "vue";
 
 const cellAlignStyle = {
-    left: "justify-start",
-    center: "justify-center",
-    right: "justify-end",
+	left: "justify-start",
+	center: "justify-center",
+	right: "justify-end",
 } as const;
 
 type Props = {
-    slotAlignment?: keyof typeof cellAlignStyle,
-    isHeader?: boolean,
+	slotAlignment?: keyof typeof cellAlignStyle;
+	isHeader?: boolean;
 };
 
 const { slotAlignment = "left", isHeader = false } = defineProps<Props>();
 
-const htmlTag = computed(() => isHeader ? "th" : "td")
+const htmlTag = computed(() => (isHeader ? "th" : "td"));
 </script>
 
 <template>
