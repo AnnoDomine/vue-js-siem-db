@@ -2,7 +2,12 @@
 	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
 	"overrides": [
 		{
-			"includes": ["**/*.vue"],
+			"includes": [
+				"**/*.vue"
+			],
+			"formatter": {
+				"enabled": false
+			},
 			"linter": {
 				"rules": {
 					"correctness": {
