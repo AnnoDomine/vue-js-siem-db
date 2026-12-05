@@ -104,6 +104,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Generate GitHub Step Summary
+        working-directory: .
         run: |
           {
             echo "## 🛡️ SIEM Dashboard — CI Quality Report"
